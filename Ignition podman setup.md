@@ -28,10 +28,11 @@ podman ps --pod
 toolbox enter ignition-designer
 ```
 ```bash
-cd ~/ignition-designer/designerlauncher
-env -u WAYLAND_DISPLAY GDK_BACKEND=x11 ./designerlauncher.sh
+cd ~/.ignition-designer/designerlauncher/designerlauncher
+env -u WAYLAND_DISPLAY mesa_glthread=false _JAVA_AWT_WM_NONREPARENTING=1 \
+  JAVA_TOOL_OPTIONS="-Dawt.robot.screenshotMethod=x11 -Dsun.java2d.xrender=false" \
+  ./designerlauncher.sh
 ```
-Run the launcher in the foreground. After closing Designer, run `exit` to leave the toolbox. Unsetting `WAYLAND_DISPLAY` and selecting the X11 backend avoids the screen-sharing dialog that appeared instead of the expected context menu in this setup.
 
 **Open a MariaDB console (for troubleshooting):**
 ```bash
@@ -97,36 +98,42 @@ podman run -d --name ignition-gw \
 
 ### 6. Run Designer through Toolbox (native desktop window)
 
-Toolbox is included with Fedora. It isolates installed packages from the host while allowing graphical applications to use the desktop's Wayland/X11 display.
+Toolbox is included with Fedora. It isolates installed packages from the host while allowing graphical applications to use the desktop's Wayland/X11 display (via XWayland).
 
 **Step 1 — Download the launcher:**
 In the Gateway (http://localhost:8088), go to **Downloads → Designer Launcher → Linux** and download `designerlauncher.tar.gz`.
 
-**Step 2 — Create the toolbox:**
+**Step 2 — Create the toolbox** (run this on the host, not inside another toolbox):
 ```bash
-toolbox create --image registry.fedoraproject.org/fedora-toolbox:41 ignition-designer
+toolbox create ignition-designer
 toolbox enter ignition-designer
 ```
+Do not pass `--image`: without it Toolbox picks the image that matches your host release (`fedora-toolbox:45`). The old guide used `fedora-toolbox:41`, which is end-of-life and, on a Fedora 45 host, gave a mismatch with the newer system libraries.
+
+Check with `toolbox list` that the container's image is `fedora-toolbox:45`.
 
 **Step 3 — Install GUI dependencies and extract the archive inside the toolbox.** The home directory is shared with the host, so the downloaded archive is available inside the toolbox:
 ```bash
-# Required to avoid an "Internal Error" when starting Designer Launcher
-sudo dnf install -y gtk3 mesa-libGL libXtst libXrender alsa-lib
+sudo dnf install -y gtk3 libXtst libXxf86vm
 
-mkdir -p ~/ignition-designer && cd ~/ignition-designer
-tar xzf ~/path/designerlauncher.tar.gz   # Replace this with the archive's actual path
+mkdir -p ~/.ignition-designer && cd ~/.ignition-designer
+tar xzf ~/Downloads/designerlauncher.tar.gz   # Replace this with the archive's actual path
 cd designerlauncher
+ls                                       # the directory with designerlauncher.sh is the one you need
+```
+
+
+The launcher exits silently or with `Internal Error` and **no window appears** — this is the symptom of missing packages. The log file `designerlauncher.sh.log` is not created in this case; to see the real error run the bundled Java directly:
+```bash
+./runtime/bin/java -jar app/launcher-designer-linux.jar
 ```
 
 **Step 4 — Launch Designer:**
 ```bash
-env -u WAYLAND_DISPLAY GDK_BACKEND=x11 ./designerlauncher.sh
+env -u WAYLAND_DISPLAY mesa_glthread=false _JAVA_AWT_WM_NONREPARENTING=1 \
+  JAVA_TOOL_OPTIONS="-Dawt.robot.screenshotMethod=x11 -Dsun.java2d.xrender=false" \
+  ./designerlauncher.sh
 ```
-The `env` command removes `WAYLAND_DISPLAY` for this launch and sets `GDK_BACKEND=x11`. This is the launch configuration confirmed to work in this setup. Run the launcher from `~/ignition-designer/designerlauncher` inside the `ignition-designer` toolbox.
-
-In Designer Launcher, add the Gateway at `localhost:8088` (the toolbox shares the host's network namespace), then sign in with `admin` / `ignition`.
-
----
 
 ## 🗑️ COMPLETE REMOVAL
 
