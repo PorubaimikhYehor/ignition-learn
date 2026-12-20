@@ -134,6 +134,25 @@ env -u WAYLAND_DISPLAY mesa_glthread=false _JAVA_AWT_WM_NONREPARENTING=1 \
   JAVA_TOOL_OPTIONS="-Dawt.robot.screenshotMethod=x11 -Dsun.java2d.xrender=false" \
   ./designerlauncher.sh
 ```
+**Step 5 — Create a desktop launcher:**
+
+```bash
+mkdir -p ~/.local/share/applications
+cat > ~/.local/share/applications/ignition-designer.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Ignition Designer
+Comment=Ignition Designer (Toolbox: ignition-designer)
+Exec=toolbox run -c ignition-designer bash -c "cd $HOME/.ignition-designer/designerlauncher && env -u WAYLAND_DISPLAY mesa_glthread=false _JAVA_AWT_WM_NONREPARENTING=1 JAVA_TOOL_OPTIONS='-Dawt.robot.screenshotMethod=x11 -Dsun.java2d.xrender=false' ./designerlauncher.sh"
+Icon=$HOME/.ignition-designer/designerlauncher/app/launcher.png
+Terminal=false
+Categories=Development;
+StartupNotify=true
+EOF
+chmod +x ~/.local/share/applications/ignition-designer.desktop
+update-desktop-database ~/.local/share/applications
+```
 
 ## 🗑️ COMPLETE REMOVAL
 
