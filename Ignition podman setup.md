@@ -24,6 +24,11 @@ podman ps --pod
 ```
 
 **Open Designer:**
+### Option 1. Desktop launcher was created
+```bash
+gtk-launch ignition-designer
+```
+### Option 2
 ```bash
 toolbox enter ignition-designer
 ```
